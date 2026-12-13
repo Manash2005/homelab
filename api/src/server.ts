@@ -1,19 +1,10 @@
-import express from 'express'
-import { apps } from './apps/registry.ts'
+import { app } from './app.ts'
+import { PORT } from './config.ts'
+import { startScheduler } from './core/health.ts'
 
-const PORT = 4000
-
-const server = express()
-
-for (const { id, router } of apps) {
-  server.use(`/api/apps/${id}`, router)
-}
-
-server.use('/api', (_req, res) => {
-  res.status(404).json({ error: 'Not found' })
-})
-
-server.listen(PORT, (error) => {
+app.listen(PORT, (error) => {
   if (error) throw error
   console.log(`API listening on http://localhost:${PORT}`)
+  // Started here because the hub also checks itself over HTTP.
+  startScheduler()
 })
