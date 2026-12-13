@@ -43,7 +43,7 @@ async function readSheet() {
     throw httpError(502, 'n8n did not answer.')
   }
   if (res.status === 401 || res.status === 403) {
-    throw httpError(502, 'n8n rejected the secret. JOBS_WEBHOOK_SECRET must match the "Home Lab hub" credential in n8n.')
+    throw httpError(502, 'n8n rejected the secret. JOBS_WEBHOOK_SECRET must match the Header Auth credential of "Hub: list jobs" in n8n.')
   }
   if (res.status === 404) throw httpError(502, 'The n8n workflow "Hub: list jobs" is not active.')
   const rows: unknown = res.ok ? await res.json().catch(() => null) : null
