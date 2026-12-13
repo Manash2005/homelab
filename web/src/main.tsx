@@ -1,9 +1,14 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { apps } from '@/apps/registry'
-import { Automations, Health, Overview, Settings } from '@/core/pages'
+import { queryClient } from '@/core/api'
+import { Automations } from '@/core/Automations'
+import { Health } from '@/core/Health'
+import { Overview } from '@/core/Overview'
+import { Settings } from '@/core/Settings'
 import { ErrorPage, NotFound } from '@/shell/ErrorPage'
 import { Shell } from '@/shell/Shell'
 import './index.css'
@@ -32,6 +37,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 )

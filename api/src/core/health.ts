@@ -127,30 +127,33 @@ export function latestHealth() {
 }
 
 /**
- * Check counts per hour, oldest first, ending now. Hours without checks stay in
- * the list with zero counts so the UI can draw them as "no data".
+ * Check counts per bucket, oldest first, ending now. Buckets without checks stay
+ * in the list with zero counts so the UI can draw them as "no data".
+ * `hours` must be a multiple of `bucketHours`.
  */
-export function healthHistory(serviceId: string, hours: number) {
+export function healthHistory(serviceId: string, hours: number, bucketHours: number) {
   const now = Date.now()
+  const bucketMs = bucketHours * HOUR_MS
+  const count = hours / bucketHours
   const rows = db
     .prepare(
-      `SELECT CAST((@now - checked_at) / ${HOUR_MS} AS INTEGER) AS hoursAgo,
+      `SELECT CAST((@now - checked_at) / @bucketMs AS INTEGER) AS bucketsAgo,
               sum(status = 'up') AS up,
               sum(status = 'degraded') AS degraded,
               sum(status = 'down') AS down,
               CAST(round(avg(latency_ms)) AS INTEGER) AS avgLatencyMs
        FROM health_checks
        WHERE service_id = @serviceId AND checked_at > @since
-       GROUP BY hoursAgo`,
+       GROUP BY bucketsAgo`,
     )
-    .all({ now, serviceId, since: now - hours * HOUR_MS }) as any[]
-  const byHoursAgo = new Map(rows.map(({ hoursAgo, ...counts }) => [hoursAgo, counts]))
+    .all({ now, bucketMs, serviceId, since: now - hours * HOUR_MS }) as any[]
+  const byBucketsAgo = new Map(rows.map(({ bucketsAgo, ...counts }) => [bucketsAgo, counts]))
 
-  return Array.from({ length: hours }, (_, i) => {
-    const hoursAgo = hours - 1 - i
+  return Array.from({ length: count }, (_, i) => {
+    const bucketsAgo = count - 1 - i
     return {
-      start: new Date(now - (hoursAgo + 1) * HOUR_MS).toISOString(),
-      ...(byHoursAgo.get(hoursAgo) ?? { up: 0, degraded: 0, down: 0, avgLatencyMs: null }),
+      start: new Date(now - (bucketsAgo + 1) * bucketMs).toISOString(),
+      ...(byBucketsAgo.get(bucketsAgo) ?? { up: 0, degraded: 0, down: 0, avgLatencyMs: null }),
     }
   })
 }

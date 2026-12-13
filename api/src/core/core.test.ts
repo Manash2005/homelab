@@ -180,6 +180,25 @@ test('history counts each hour and keeps empty hours', async () => {
   )
 })
 
+test('history can use buckets wider than an hour', async () => {
+  const now = Date.now()
+  recordCheck(service('n8n'), up, now - 11 * HOUR)
+  recordCheck(service('n8n'), { ...up, latencyMs: 40 }, now - 7 * HOUR)
+  recordCheck(service('n8n'), down, now - 1 * HOUR)
+
+  const { body } = await get('/health/history?service=n8n&hours=12&bucketHours=6')
+  assert.deepEqual(
+    body[0].buckets.map(({ start, ...counts }: any) => counts),
+    [
+      { up: 2, degraded: 0, down: 0, avgLatencyMs: 25 },
+      { up: 0, degraded: 0, down: 1, avgLatencyMs: null },
+    ],
+  )
+  const [first, second] = body[0].buckets
+  assert.equal(Date.parse(second.start) - Date.parse(first.start), 6 * HOUR)
+  assert.equal((await get('/health/history?hours=24&bucketHours=7')).status, 400)
+})
+
 test('history covers every service and 24 hours by default', async () => {
   const { body } = await get('/health/history')
   assert.deepEqual(body.map((s: any) => [s.service, s.buckets.length]), [

@@ -41,10 +41,12 @@ router.get('/health', (_req, res) => {
 
 router.get('/health/history', (req, res) => {
   const hours = parseInteger(req.query.hours, 'hours', 24, 168)
+  const bucketHours = parseInteger(req.query.bucketHours, 'bucketHours', 1, hours)
+  if (hours % bucketHours !== 0) throw httpError(400, 'hours must be a multiple of bucketHours')
   let ids = getServices().map((service) => service.id)
   if (req.query.service !== undefined) ids = ids.filter((id) => id === req.query.service)
   if (ids.length === 0) throw httpError(404, 'Unknown service')
-  res.json(ids.map((id) => ({ service: id, buckets: healthHistory(id, hours) })))
+  res.json(ids.map((id) => ({ service: id, buckets: healthHistory(id, hours, bucketHours) })))
 })
 
 router.get('/events', (req, res) => {

@@ -6,11 +6,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Home Lab</title>
     <script>
-      // Runs before first paint so a dark-theme reload never flashes light.
+      // Runs before first paint so a reload never flashes the wrong theme or accent.
       // With no saved choice, follow the system setting.
       const saved = localStorage.getItem('hub-theme')
       const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
       document.documentElement.classList.toggle('dark', dark)
+      const accent = localStorage.getItem('hub-accent')
+      if (accent) document.documentElement.style.setProperty('--brand', accent)
     </script>
   </head>
   <body>

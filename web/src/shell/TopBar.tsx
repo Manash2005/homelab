@@ -2,12 +2,8 @@ import { Moon, Sun } from 'lucide-react'
 import { matchPath, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { navGroups } from '@/core/nav'
+import { toggleTheme } from './appearance'
 import { Brand } from './Brand'
-
-function toggleTheme() {
-  const dark = document.documentElement.classList.toggle('dark')
-  localStorage.setItem('hub-theme', dark ? 'dark' : 'light')
-}
 
 export function TopBar() {
   const { pathname } = useLocation()
