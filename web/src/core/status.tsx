@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { Level, Status } from './api'
+import type { Level, RunStep, Status } from './api'
 
 type Look = { label: string; icon: LucideIcon; soft: string; ink: string }
 
@@ -64,6 +64,23 @@ export const RunBadge = ({ status }: { status: string | null }) => (
     }
   />
 )
+
+const stepLook: Record<RunStep['status'], Look> = {
+  success: { label: 'Succeeded', icon: CircleCheck, ...good },
+  warn: { label: 'Some requests failed', icon: TriangleAlert, ...warn },
+  error: { label: 'Failed', icon: CircleX, ...bad },
+  skipped: { label: 'Did not run', icon: CircleDashed, ...quiet },
+}
+
+export function StepIcon({ status }: { status: RunStep['status'] }) {
+  const { label, icon: Icon, ink } = stepLook[status]
+  return (
+    <span className="flex-none" title={label}>
+      <Icon aria-hidden="true" className={cn('size-5', ink)} strokeWidth={2} />
+      <span className="sr-only">{label}:</span>
+    </span>
+  )
+}
 
 export const ActiveBadge = ({ active }: { active: boolean }) => (
   <Badge

@@ -8,6 +8,7 @@ import { queryClient } from '@/core/api'
 import { Automations } from '@/core/Automations'
 import { Health } from '@/core/Health'
 import { Overview } from '@/core/Overview'
+import { RunPage } from '@/core/RunPage'
 import { Settings } from '@/core/Settings'
 import { ErrorPage, NotFound } from '@/shell/ErrorPage'
 import { Shell } from '@/shell/Shell'
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
           { path: '/', Component: Overview },
           { path: '/health', Component: Health },
           { path: '/automations', Component: Automations },
+          { path: '/automations/runs/:id', Component: RunPage },
           { path: '/settings', Component: Settings },
           ...apps.map((app) => ({ path: app.basePath, children: app.routes })),
           { path: '*', Component: NotFound },

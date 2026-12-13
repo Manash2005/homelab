@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { addEvent, LEVELS, listEvents } from './events.ts'
 import { healthHistory, latestHealth } from './health.ts'
 import { httpError, parseChoice, parseInteger } from './http.ts'
-import { listExecutions, listWorkflows, RUN_STATUSES } from './n8n.ts'
+import { getRun, listExecutions, listWorkflows, RUN_STATUSES } from './n8n.ts'
 import { getServices } from './services.ts'
 
 const router = Router()
@@ -71,4 +71,9 @@ router.get('/n8n/executions', async (req, res) => {
       limit: parseInteger(limit, 'limit', 20, 100),
     }),
   )
+})
+
+router.get('/n8n/executions/:id', async (req, res) => {
+  if (!/^\d{1,15}$/.test(req.params.id)) throw httpError(400, 'The run id must be a number')
+  res.json(await getRun(req.params.id))
 })

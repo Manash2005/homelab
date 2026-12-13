@@ -1,5 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
-import { n8nUrl } from '@/lib/links'
+import { Link } from 'react-router'
 import { fullTime, timeAgo } from '@/lib/time'
 import { Card, Hatch } from '@/shell/Page'
 import { useFailedRuns } from './api'
@@ -23,19 +22,12 @@ export function FailedRuns() {
               <li key={run.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                 <LevelIcon level="error" />
                 <div className="min-w-0 flex-1">
-                  {run.workflowName === null ? (
-                    <p className="font-medium">Deleted workflow</p>
-                  ) : (
-                    <a
-                      href={n8nUrl(`/workflow/${run.workflowId}/executions/${run.id}`)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-md font-medium wrap-anywhere hover:underline"
-                    >
-                      {run.workflowName}
-                      <ArrowUpRight aria-hidden="true" className="ml-1 inline size-4 align-[-3px]" />
-                    </a>
-                  )}
+                  <Link
+                    to={`/automations/runs/${run.id}`}
+                    className="rounded-md font-medium wrap-anywhere hover:underline"
+                  >
+                    {run.workflowName ?? 'Deleted workflow'}
+                  </Link>
                   <p className="text-[13px] text-muted-foreground">Run {run.id}</p>
                 </div>
                 {run.startedAt && (

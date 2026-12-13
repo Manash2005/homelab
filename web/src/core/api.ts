@@ -42,13 +42,49 @@ export interface Workflow {
   lastRun: { id: string; status: string; startedAt: string | null } | null
 }
 
-export interface FailedRun {
+export interface Run {
   id: string
   workflowId: string
   /** Null if the workflow was deleted. */
   workflowName: string | null
+  status: string
   startedAt: string | null
+  stoppedAt: string | null
 }
+
+export interface RunStep {
+  name: string
+  /** Who the step talks to; null if it works inside n8n. */
+  service: string | null
+  status: 'success' | 'warn' | 'error' | 'skipped'
+  runs: number
+  items: number
+  durationMs: number
+}
+
+export interface RunRequest {
+  step: string
+  startedAt: string
+  service: string
+  method: string
+  target: string
+  /** What it was about, such as a job title. */
+  subject: string | null
+  ok: boolean
+  result: string
+  /** Null when n8n timed several requests as one. */
+  durationMs: number | null
+}
+
+export interface RunLog extends Run {
+  mode: string
+  error: { step: string | null; message: string; description: string | null } | null
+  steps: RunStep[]
+  requests: RunRequest[]
+}
+
+const ACTIVE = ['running', 'new', 'waiting']
+export const isActive = (run: Run) => ACTIVE.includes(run.status)
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -60,8 +96,8 @@ export const queryClient = new QueryClient({
   },
 })
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/core${path}`)
+export async function getJson<T>(path: string, base = '/api/core'): Promise<T> {
+  const res = await fetch(base + path)
   if (!res.ok) {
     // The hub explains its errors as {"error": "..."}; a dead dev proxy sends nothing.
     const body = await res.json().catch(() => null)
@@ -111,8 +147,23 @@ export const useWorkflows = () =>
 export const useFailedRuns = (limit: number) =>
   useQuery({
     queryKey: ['failed-runs', limit],
-    queryFn: () => getJson<FailedRun[]>(`/n8n/executions?status=error&limit=${limit}`),
+    queryFn: () => getJson<Run[]>(`/n8n/executions?status=error&limit=${limit}`),
     refetchInterval: SLOW,
+  })
+
+export const useRuns = (limit: number) =>
+  useQuery({
+    queryKey: ['runs', limit],
+    queryFn: () => getJson<Run[]>(`/n8n/executions?limit=${limit}`),
+    refetchInterval: FAST,
+  })
+
+export const useRun = (id: string) =>
+  useQuery({
+    queryKey: ['run', id],
+    queryFn: () => getJson<RunLog>(`/n8n/executions/${id}`),
+    // A finished run never changes.
+    refetchInterval: ({ state }) => (state.data && !isActive(state.data) ? false : FAST),
   })
 
 /** Display name for an event source: a service, an app, or the raw id. */

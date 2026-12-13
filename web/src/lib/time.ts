@@ -25,3 +25,13 @@ export function timeSpan(iso: string, hours: number, showDay: boolean) {
   const start = new Date(iso)
   return (showDay ? dayClock : clock).formatRange(start, new Date(start.getTime() + hours * 3_600_000))
 }
+
+/** "420 ms", "1.9 s", "12 s", "6 min 49 s" */
+export function duration(ms: number) {
+  if (ms < 1000) return `${ms} ms`
+  const seconds = ms / 1000
+  if (seconds < 10) return `${seconds.toFixed(1)} s`
+  if (seconds < 60) return `${Math.round(seconds)} s`
+  const whole = Math.round(seconds)
+  return `${Math.floor(whole / 60)} min ${whole % 60} s`
+}

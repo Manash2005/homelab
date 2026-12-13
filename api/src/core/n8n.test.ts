@@ -32,10 +32,12 @@ const n8n = createServer((req, res) => {
     res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
   if (req.headers['x-n8n-api-key'] !== KEY) return send(401, { message: 'Unauthorized' })
   if (url.pathname === '/api/v1/workflows') return send(200, { data: workflows, nextCursor: null })
+  const one = runs.find((r) => url.pathname === `/api/v1/executions/${r.id}`)
+  if (one) return send(200, { ...one, workflowData: { name: 'Scraper', nodes: workflows[0].nodes.map((n) => ({ ...n, name: 'A', type: 'x.code' })) } })
   if (url.pathname !== '/api/v1/executions') return send(404, {})
   const { workflowId, status, limit = '100' } = Object.fromEntries(url.searchParams)
   const data = runs
-    .filter((r) => (!workflowId || r.workflowId === workflowId) && (!status || r.status === status))
+    .filter((r) => (!workflowId || r.workflowId === workflowId) && (status ? r.status === status : r.status !== 'running'))
     .slice(0, Number(limit))
   send(200, { data, nextCursor: null })
 })
@@ -89,6 +91,11 @@ test('workflows come with their latest run', async () => {
   ])
 })
 
+test('a run that is still going counts as the latest run', async () => {
+  runs = [run('12', 'w1', 'running'), run('11', 'w1', 'success')]
+  assert.equal((await get('/workflows')).body[0].lastRun.status, 'running')
+})
+
 test('workflow contents never reach the browser', async () => {
   const { status, text } = await get('/workflows')
   assert.equal(status, 200)
@@ -126,6 +133,23 @@ test('failed runs carry the workflow name, or null if it was deleted', async () 
     },
   ])
   assert.equal((await get('/executions?status=error&limit=1')).body.length, 1)
+})
+
+test('runs that are still going are listed too, newest first', async () => {
+  runs = [run('11', 'w1', 'success'), run('12', 'w1', 'running'), run('10', 'w2', 'running')]
+  assert.deepEqual((await get('/executions')).body.map((r: any) => [r.id, r.status]), [
+    ['12', 'running'], ['11', 'success'], ['10', 'running'],
+  ])
+  assert.equal((await get('/executions?limit=2')).body.length, 2)
+})
+
+test('one run comes as a summary; an unknown or odd id is refused', async () => {
+  const { status, text, body } = await get('/executions/9')
+  assert.equal(status, 200)
+  assert.equal(body.workflowName, 'Scraper')
+  assert.doesNotMatch(text, /do-not-leak/)
+  assert.equal((await get('/executions/404')).status, 404)
+  assert.equal((await get('/executions/9%2F..%2F..%2Fworkflows')).status, 400)
 })
 
 test('executions reject bad input', async () => {

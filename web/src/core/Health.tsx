@@ -1,8 +1,8 @@
-import { ChevronDown } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { apps } from '@/apps/registry'
 import { Choices } from '@/components/Choices'
+import { Select } from '@/components/Select'
 import { cn } from '@/lib/utils'
 import { Card, Hatch, Page } from '@/shell/Page'
 import { useEvents, useHealth, useHistory } from './api'
@@ -18,32 +18,6 @@ const ranges = {
 type RangeId = keyof typeof ranges
 
 const EVENT_LIMIT = 50
-
-function Select({ label, value, onChange, children }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  children: ReactNode
-}) {
-  return (
-    <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
-      {label}
-      <span className="relative">
-        <select
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-11 appearance-none rounded-full border bg-card pr-10 pl-4 text-sm font-medium text-foreground"
-        >
-          {children}
-        </select>
-        <ChevronDown
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
-        />
-      </span>
-    </label>
-  )
-}
 
 export function Health() {
   // The service is in the URL so Overview cards can link straight to it.

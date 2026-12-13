@@ -5,6 +5,7 @@ import { fullTime, timeAgo } from '@/lib/time'
 import { Card, Hatch, Page } from '@/shell/Page'
 import { useWorkflows, type Workflow } from './api'
 import { Problem } from './Problem'
+import { RunList } from './RunList'
 import { ActiveBadge, RunBadge } from './status'
 
 function WorkflowRow({ workflow }: { workflow: Workflow }) {
@@ -47,7 +48,7 @@ export function Automations() {
   return (
     <Page
       title="Automations"
-      description="Your n8n workflows and how their last run went."
+      description="Your n8n workflows, and a log of every run."
       actions={
         <Button asChild>
           <a href={n8nUrl()} target="_blank" rel="noreferrer">
@@ -70,6 +71,9 @@ export function Automations() {
           <p className="text-muted-foreground">No workflows yet. Create one in n8n and it appears here.</p>
         )}
       </Card>
+
+      <h2 className="mt-7 mb-3 px-1 text-[22px] font-semibold tracking-[-0.03em] sm:mb-4 sm:px-0">Recent runs</h2>
+      <RunList />
     </Page>
   )
 }
