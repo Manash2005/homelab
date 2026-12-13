@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Card, Hatch, Page } from '@/shell/Page'
 import { useEvents, useHealth, useHistory } from './api'
 import { EventList } from './EventList'
+import { FailedRuns } from './FailedRuns'
 import { HistoryChart, HistoryTable, StatusLegend } from './HistoryChart'
 import { StatusBadge } from './status'
 
@@ -103,6 +104,9 @@ export function Health() {
           <Hatch className="h-72" />
         )}
       </Card>
+
+      <h2 className="mt-7 mb-3 px-1 text-[22px] font-semibold tracking-[-0.03em] sm:mb-4 sm:px-0">Failed n8n runs</h2>
+      <FailedRuns />
 
       <div className="mt-7 mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-1 sm:mb-4 sm:px-0">
         <h2 className="text-[22px] font-semibold tracking-[-0.03em]">Events</h2>

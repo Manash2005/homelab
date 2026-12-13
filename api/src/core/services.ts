@@ -9,7 +9,7 @@ export interface Service {
   healthPath: string
 }
 
-function serviceUrl(key: string) {
+export function serviceUrl(key: string) {
   const url = process.env[key]
   if (!url) throw new Error(`Missing ${key}. In dev, copy .env.example to .env in the repo root.`)
   return url.replace(/\/+$/, '')

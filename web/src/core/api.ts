@@ -34,6 +34,22 @@ export interface HubEvent {
   detail: Record<string, unknown> | null
 }
 
+export interface Workflow {
+  id: string
+  name: string
+  active: boolean
+  updatedAt: string
+  lastRun: { id: string; status: string; startedAt: string | null } | null
+}
+
+export interface FailedRun {
+  id: string
+  workflowId: string
+  /** Null if the workflow was deleted. */
+  workflowName: string | null
+  startedAt: string | null
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -46,7 +62,11 @@ export const queryClient = new QueryClient({
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`/api/core${path}`)
-  if (!res.ok) throw new Error(`Request failed: HTTP ${res.status}`)
+  if (!res.ok) {
+    // The hub explains its errors as {"error": "..."}; a dead dev proxy sends nothing.
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.error ?? `The hub answered with HTTP ${res.status}.`)
+  }
   return res.json()
 }
 
@@ -80,6 +100,20 @@ export function useEvents(filter: { level?: string; source?: string; limit: numb
     placeholderData: keepPreviousData,
   })
 }
+
+export const useWorkflows = () =>
+  useQuery({
+    queryKey: ['workflows'],
+    queryFn: () => getJson<Workflow[]>('/n8n/workflows'),
+    refetchInterval: SLOW,
+  })
+
+export const useFailedRuns = (limit: number) =>
+  useQuery({
+    queryKey: ['failed-runs', limit],
+    queryFn: () => getJson<FailedRun[]>(`/n8n/executions?status=error&limit=${limit}`),
+    refetchInterval: SLOW,
+  })
 
 /** Display name for an event source: a service, an app, or the raw id. */
 export function useSourceName() {

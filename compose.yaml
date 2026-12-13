@@ -19,6 +19,8 @@ services:
       OLLAMA_URL: http://host.docker.internal:11434
       OPEN_WEBUI_URL: http://host.docker.internal:3000
       N8N_URL: http://host.docker.internal:5678
+      # Read from the .env file next to this one.
+      N8N_API_KEY: ${N8N_API_KEY:-}
     volumes:
       - hub_data:/data
 

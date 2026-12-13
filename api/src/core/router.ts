@@ -1,26 +1,12 @@
 import { Router } from 'express'
-import { addEvent, LEVELS, listEvents, type Level } from './events.ts'
+import { addEvent, LEVELS, listEvents } from './events.ts'
 import { healthHistory, latestHealth } from './health.ts'
+import { httpError, parseChoice, parseInteger } from './http.ts'
+import { listExecutions, listWorkflows, RUN_STATUSES } from './n8n.ts'
 import { getServices } from './services.ts'
 
 const router = Router()
 export default router
-
-const httpError = (status: number, message: string) => Object.assign(new Error(message), { status })
-
-function parseInteger(value: unknown, name: string, fallback: number, max: number) {
-  if (value === undefined) return fallback
-  const number = Number(value)
-  if (!Number.isInteger(number) || number < 1 || number > max) {
-    throw httpError(400, `${name} must be a whole number from 1 to ${max}`)
-  }
-  return number
-}
-
-function parseLevel(value: unknown) {
-  if (!LEVELS.includes(value as Level)) throw httpError(400, `level must be one of: ${LEVELS.join(', ')}`)
-  return value as Level
-}
 
 /** A service id, `hub`, `n8n` or an app id. */
 function parseSource(value: unknown) {
@@ -53,7 +39,7 @@ router.get('/events', (req, res) => {
   const { level, source, limit } = req.query
   res.json(
     listEvents({
-      level: level === undefined ? undefined : parseLevel(level),
+      level: level === undefined ? undefined : parseChoice(level, 'level', LEVELS),
       source: source === undefined ? undefined : parseSource(source),
       limit: parseInteger(limit, 'limit', 50, 200),
     }),
@@ -70,5 +56,19 @@ router.post('/events', (req, res) => {
   }
   res
     .status(201)
-    .json(addEvent({ level: parseLevel(level), source: parseSource(source), title: title.trim(), detail }))
+    .json(addEvent({ level: parseChoice(level, 'level', LEVELS), source: parseSource(source), title: title.trim(), detail }))
+})
+
+router.get('/n8n/workflows', async (_req, res) => {
+  res.json(await listWorkflows())
+})
+
+router.get('/n8n/executions', async (req, res) => {
+  const { status, limit } = req.query
+  res.json(
+    await listExecutions({
+      status: status === undefined ? undefined : parseChoice(status, 'status', RUN_STATUSES),
+      limit: parseInteger(limit, 'limit', 20, 100),
+    }),
+  )
 })

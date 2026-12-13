@@ -28,7 +28,8 @@ app.get('/{*path}', (req, res, next) => {
 // Express only treats a handler as an error handler if it takes four arguments.
 const onError: ErrorRequestHandler = (error, _req, res, _next) => {
   const status = error.status ?? 500
-  if (status >= 500) console.error(error)
-  res.status(status).json({ error: status >= 500 ? 'Internal error' : error.message })
+  // Our own errors and body-parser's set `expose`; anything else stays in the log.
+  if (!error.expose) console.error(error)
+  res.status(status).json({ error: error.expose ? error.message : 'Internal error' })
 }
 app.use(onError)
