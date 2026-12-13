@@ -21,6 +21,7 @@ services:
       N8N_URL: http://host.docker.internal:5678
       # Read from the .env file next to this one.
       N8N_API_KEY: ${N8N_API_KEY:-}
+      JOBS_WEBHOOK_SECRET: ${JOBS_WEBHOOK_SECRET:-}
     volumes:
       - hub_data:/data
 

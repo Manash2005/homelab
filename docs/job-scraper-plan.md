@@ -25,14 +25,16 @@ Himalayas ──────┘                        (Ollama)
 2. **Filter by rules.** Role, level and location are matched in code, not by the AI. This is fast
    and predictable, and it cuts about a thousand jobs to a few dozen.
 3. **Drop known jobs.** Each job has a fixed id, so running twice never adds duplicates.
-4. **Score.** `qwen3:4b` reads the description and returns tags, a skills match from 0 to 100 and a
-   one-line reason. Code then adds points for internships, Bangalore and remote.
+4. **Score.** `qwen3:4b` reads the description, lists the skills it asks for and pairs each with a
+   skill from the Profile tab, or none. Code drops any skill the ad does not mention, works out the
+   match and writes the reason, so it can never claim a skill that is not in the profile. Code then
+   adds points for internships, Bangalore and remote.
 5. **Save.** New rows go to the sheet. Jobs that left their source are marked closed, not deleted.
 6. **Report.** A failed source or run posts an event to the hub's existing event feed.
 
-Scoring took about 27 seconds per job in the first test, with the model's thinking mode off. The
-workflow scores at most 25 jobs per run (about 12 minutes), internships first, and leaves the rest
-for the next run.
+Scoring takes roughly 25 to 65 seconds per job, with the model's thinking mode off. The workflow
+scores at most 25 jobs per run (under 20 minutes), internships first, and leaves the rest for the
+next run.
 
 ## The Google Sheet
 
@@ -40,7 +42,7 @@ for the next run.
 |---|---|
 | Jobs | id, found, title, company, location, remote, level, source, link, salary, posted, tags, fit score, reason, status, last seen |
 | Companies | Board type and company name. Add or remove a row to follow or drop a company. |
-| Profile | Target roles, skills and preferences used for scoring |
+| Profile | Your skills, used for scoring. Only rows named "... skills" or "... tools" count, separated by commas. |
 
 `status` is `new`, `saved`, `applied`, `hidden` or `closed`. It can be changed in the sheet or in
 the hub; the scraper only ever sets `new` and `closed`, and never closes a job marked `applied`.
@@ -61,8 +63,9 @@ so a change to the rules must also be put into the workflow's Code nodes.
 | Hub calls Google directly | Works while n8n is down, but puts a second copy of the Google key on the hub and adds sign-in code. |
 | Sheet published to the web | Simplest, but makes the data public. Breaks the rule against public exposure. |
 
-The webhook requires a secret header. The hub keeps that secret in `.env` and never sends it to the
-browser. Answers are cached for five minutes.
+The webhook is the n8n workflow "Hub: list jobs" (source: `n8n/hub-jobs.src.js`). It requires the
+secret header `X-Hub-Secret`. The hub keeps that secret in `.env` as `JOBS_WEBHOOK_SECRET` and never
+sends it to the browser. Answers are cached for five minutes.
 
 This replaces the older idea in CLAUDE.md of keeping jobs in SQLite: the sheet is the only copy.
 
@@ -74,6 +77,13 @@ Replaces the Placeholder app, using the existing plug-in pattern.
 - Filters: level, source, status and a text search.
 - Actions: Apply (opens the source), Save, Applied, Hide.
 - A visible link back to Himalayas on its jobs, as its terms ask.
+
+## The pipeline log in the hub
+
+Automations lists every run of every workflow. A run's page shows its steps and each request it sent:
+where to, the result and the time. The hub reads this from n8n, which already records it, and sends
+the browser only a summary: no keys, code or answers. While a run is going, n8n reports only that it
+is running; the steps appear when it ends.
 
 ## Checkpoints
 
