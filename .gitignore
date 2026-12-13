@@ -1,0 +1,14 @@
+node_modules
+dist
+*.local
+*.log
+.DS_Store
+
+# Secrets stay out of git; document keys in .env.example
+.env
+.env.*
+!.env.example
+
+# SQLite data
+*.db
+*.db-*
