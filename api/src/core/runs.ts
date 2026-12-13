@@ -71,9 +71,9 @@ function errorText(value: unknown, max = 300) {
     .replace(/\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s"'<>\\]+/gi, (address) => place(address).service)
     .replace(/\b(bearer|basic)\s+[^\s"',]+/gi, '$1 (hidden)')
     .replace(/[^\s:@"']+:[^\s@"']+@/g, '(hidden)@')
-    .replace(/(cookie["']?\s*:).*/gi, '$1 (hidden)')
-    // The optional backslashes cover JSON quoted inside JSON.
-    .replace(/(key|token|secret|password|passwd|pwd|signature|authorization)((?:\\*["'])?\s*[:=]\s*)(\\*"[^"]*"|\\*'[^']*'|[^\s,;]+)/gi, '$1$2(hidden)')
+    // Secrets come quoted, escaped, in lists or cut short. Hide all that follows the name
+    // instead of guessing where the value ends; n8n has the full text.
+    .replace(/(key|token|secret|passw(?:or)?d|pwd|signature|authorization|cookie)[\\"']*\s*[:=][\s\S]*/i, '$1: (hidden)')
     .replace(/[\w+/=-]{24,}/g, (word) => (/\d/.test(word) && /[a-z]/i.test(word) ? '(hidden)' : word))
   return text(safe, max)
 }

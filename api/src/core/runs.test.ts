@@ -145,14 +145,23 @@ test('escaped JSON, database addresses and n8n webhooks are hidden too', () => {
       data: { resultData: { error, runData: { Send: [{ ...ran(0, []), data: undefined, executionStatus: 'error', error }] } } },
     })
   }
-  const log = failing(String.raw`body {\"password\":\"fake one\",\"ok\":1} db postgres://me:fake-two@db.lan/x and redis://:fake-three@cache`)
+  const log = failing('db postgres://me:fake-two@db.lan/x and redis://:fake-three@cache')
   assert.doesNotMatch(JSON.stringify(log), /fake|private-path/)
   assert.match(log.error!.message, /db\.lan and cache$/)
   assert.equal(log.requests[0].service, 'n8n')
 
-  const more = failing('passwd=fake4 login me:fake5@db.lan failed\nCookie: a=fake6; b=fake7')
-  assert.doesNotMatch(JSON.stringify(more), /fake/)
-  assert.match(more.error!.message, /@db\.lan failed/)
+  assert.match(failing('login me:fake@db.lan failed').error!.message, /@db\.lan failed$/)
+  for (const secret of [
+    String.raw`{\"password\":\"fake \\\" fake\",\"ok\":1}`,
+    '"api_key": "fake, never closed',
+    'Authorization: Digest username="fake", response="fake"',
+    'set-cookie: [\n  "a=fake",\n  "b=fake"\n]',
+    'passwd=fake fake',
+  ]) {
+    const { message } = failing(`Upstream said ${secret}`).error!
+    assert.match(message, /^Upstream said /)
+    assert.doesNotMatch(message, /fake/, secret)
+  }
 
   const start = performance.now()
   failing('a'.repeat(1_000_000))
