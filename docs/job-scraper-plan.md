@@ -45,7 +45,7 @@ next run.
 | Profile | Your skills, used for scoring. Only rows named "... skills" or "... tools" count, separated by commas. |
 
 `status` is `new`, `saved`, `applied`, `hidden` or `closed`. It can be changed in the sheet or in
-the hub; the scraper only ever sets `new` and `closed`, and never closes a job marked `applied`.
+the hub; the scraper only ever sets `new` and `closed`, and never closes a job marked `applied` or `hidden`.
 
 The Companies tab starts with 33 boards that had India jobs when tested.
 
@@ -65,7 +65,8 @@ so a change to the rules must also be put into the workflow's Code nodes.
 
 The webhook is the n8n workflow "Hub: list jobs" (source: `n8n/hub-jobs.src.js`). It requires the
 secret header `X-Hub-Secret`. The hub keeps that secret in `.env` as `JOBS_WEBHOOK_SECRET` and never
-sends it to the browser. Answers are cached for five minutes.
+sends it to the browser. The same workflow changes a row's status when a button is pressed in the
+hub. Answers are cached for five minutes.
 
 This replaces the older idea in CLAUDE.md of keeping jobs in SQLite: the sheet is the only copy.
 

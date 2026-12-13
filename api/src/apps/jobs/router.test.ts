@@ -11,8 +11,10 @@ const row = (over: object) => ({
 
 let reads = 0
 let answer: { status: number; body: unknown } = { status: 200, body: [] }
-const n8n = createServer((req, res) => {
-  reads++
+const writes: unknown[] = []
+const n8n = createServer(async (req, res) => {
+  if (req.method === 'POST') writes.push(JSON.parse(Buffer.concat(await req.toArray()).toString()))
+  else reads++
   const ok = req.url === '/webhook/homelab-jobs' && req.headers['x-hub-secret'] === 'test-secret'
   res.writeHead(ok ? answer.status : 403, { 'content-type': 'application/json' }).end(JSON.stringify(ok ? answer.body : {}))
 })
@@ -71,4 +73,30 @@ test('jobs: problems are explained and not cached; good rows are cleaned, sorted
   assert.deepEqual(first.body.jobs[1].tags, ['Python', 'SQL'])
   await get()
   assert.equal(reads, before + 1)
+})
+
+test('a status change goes to the sheet and into the cached list; bad ones go nowhere', async () => {
+  const base = `http://127.0.0.1:${(hub.address() as AddressInfo).port}/api/apps/jobs`
+  const change = (body: string, type = 'application/json') =>
+    fetch(`${base}/status`, { method: 'POST', headers: { 'content-type': type }, body })
+  const id = 'lever:meesho:1'
+  const before = reads
+
+  assert.equal((await change(JSON.stringify({ id, status: 'applied' }))).status, 200)
+  assert.deepEqual(writes, [{ id, status: 'applied' }])
+  assert.equal((await get()).body.jobs.find((j: any) => j.id === id).status, 'applied')
+  assert.equal(reads, before)
+
+  for (const body of [{ id, status: 'closed' }, { id, status: '=1+1' }, { id: 7, status: 'new' }, {}]) {
+    assert.equal((await change(JSON.stringify(body))).status, 400)
+  }
+  assert.equal((await change(JSON.stringify({ id: 'lever:gone:9', status: 'saved' }))).status, 404)
+  // Another website can send a form or plain text here, but not JSON.
+  assert.equal((await change(JSON.stringify({ id, status: 'hidden' }), 'text/plain')).status, 400)
+  assert.equal(writes.length, 1)
+
+  // If n8n fails, the list must not pretend it worked.
+  answer = { status: 500, body: {} }
+  assert.equal((await change(JSON.stringify({ id, status: 'hidden' }))).status, 502)
+  assert.equal((await get()).body.jobs.find((j: any) => j.id === id).status, 'applied')
 })

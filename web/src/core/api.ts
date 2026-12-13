@@ -96,8 +96,8 @@ export const queryClient = new QueryClient({
   },
 })
 
-export async function getJson<T>(path: string, base = '/api/core'): Promise<T> {
-  const res = await fetch(base + path)
+export async function getJson<T>(path: string, base = '/api/core', init?: RequestInit): Promise<T> {
+  const res = await fetch(base + path, init)
   if (!res.ok) {
     // The hub explains its errors as {"error": "..."}; a dead dev proxy sends nothing.
     const body = await res.json().catch(() => null)
