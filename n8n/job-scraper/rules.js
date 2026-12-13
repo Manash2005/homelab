@@ -191,7 +191,8 @@ export function findUpdates(jobs, known, answered, now) {
   for (const { id, source, status, last_seen } of known) {
     if (seen.has(id)) {
       if (last_seen !== today || status === 'closed') {
-        updates.push({ id, last_seen: today, status: status === 'closed' ? 'new' : status })
+        // Leave the status out unless it changes: the hub may have just set a new one.
+        updates.push({ id, last_seen: today, ...(status === 'closed' && { status: 'new' }) })
       }
     } else if (
       answered.has(source) &&
@@ -214,6 +215,9 @@ function profileSkills(profile) {
     .map((skill) => skill.trim())
     .filter(Boolean)
 }
+
+/** Broad terms the model may pair with a profile skill. Anything else is a named tool, such as Rust. */
+const BROAD = /\b(ai|agents?|agentic|llms?|gen ?ai|claude|prompts?|apis?|front[- ]?end|back[- ]?end|full[- ]?stack|web (development|applications?|technologies)|databases?|\w*sql|version control|automation|workflows?|tool use|function calling|object[- ]oriented)\b/i
 
 /** Comparable words: "Node.js" and "NodeJS" give "node", "REST APIs" gives "rest", "api". */
 function skillWords(text) {
@@ -293,7 +297,7 @@ export function toRow(job, answer, profile, now) {
   const asked = [...needs.values()]
   const used = new Set(asked.map((n) => n.have))
   for (const n of asked) {
-    if (n.have || used.has(n.candidate_has) || !skills.includes(n.candidate_has)) continue
+    if (n.have || !BROAD.test(n.skill) || used.has(n.candidate_has) || !skills.includes(n.candidate_has)) continue
     n.have = n.candidate_has
     used.add(n.have)
   }

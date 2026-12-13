@@ -131,7 +131,8 @@ test('known jobs: seen again updates the date; gone for 3 days closes', () => {
   ]
   // lever:cred did not answer today, so nothing can be said about its jobs.
   assert.deepEqual(findUpdates([base], known, new Set([base.source]), NOW), [
-    { id: base.id, last_seen: '2026-12-13', status: 'saved' },
+    // No status: a click in the hub during the run must not be undone.
+    { id: base.id, last_seen: '2026-12-13' },
     { id: 'lever:meesho:2', last_seen: '2026-12-09', status: 'closed' },
   ])
   // A closed job that is listed again is open again.
@@ -197,6 +198,10 @@ test('a score never credits a skill that is missing from the profile or from the
   const doubled = score('TypeScript, React, GraphQL', [need('TypeScript', 'React'), need('React', 'React'), need('GraphQL')])
   assert.equal(doubled.fit_score, 25)
   assert.equal(doubled.reason, 'You have React. Missing: TypeScript, GraphQL.')
+
+  // A named tool counts only under its own name; a broad term may be paired.
+  const paired = score('Rust, Appium, front-end work, databases', [need('Rust', 'Python'), need('Appium', 'SQL'), need('front-end', 'React')])
+  assert.equal(paired.reason, 'You have React. Missing: Rust, Appium.')
 
   // One matching skill is thin evidence, and years of experience cap the match.
   assert.equal(score('Python', [need('Python', 'Python')]).fit_score, 25)
