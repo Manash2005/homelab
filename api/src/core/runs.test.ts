@@ -117,3 +117,19 @@ test('a run without saved data still lists the pipeline', () => {
   assert.ok(running.steps.every((s) => s.status === 'skipped'))
   assert.deepEqual(running.requests, [])
 })
+
+test('secrets in an address or an error text never reach the browser', () => {
+  const bot = 'https://api.telegram.org/bot123456:AAH-secretpart/sendMessage?chat=42'
+  const message = `Request to ${bot} failed, sent Authorization: Bearer abc.def, password="hunter2", id fake0example1value2for3this4test`
+  const error = { message, description: `See ${bot}`, node: { name: 'Send' } }
+  const log = summarizeRun({
+    ...raw,
+    status: 'error',
+    workflowData: { name: 'Alerts', nodes: [http('Send', bot)] },
+    data: { resultData: { error, runData: { Send: [{ ...ran(0, []), data: undefined, executionStatus: 'error', error }] } } },
+  })
+  assert.doesNotMatch(JSON.stringify(log), /AAH|chat=42|abc\.def|hunter2|fake0example/)
+  assert.equal(log.requests[0].service, 'api.telegram.org')
+  assert.equal(log.requests[0].target, '(address hidden)')
+  assert.match(log.error!.message, /^Request to api\.telegram\.org failed/)
+})
