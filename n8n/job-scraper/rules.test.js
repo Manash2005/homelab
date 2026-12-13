@@ -144,28 +144,69 @@ test('descriptions lose their HTML, including escaped HTML', () => {
   assert.equal(plainText('&lt;p&gt;Build &amp;amp; ship&lt;/p&gt;&lt;ul&gt;&lt;li&gt;SQL&lt;/li&gt;&lt;/ul&gt;<style>x{}</style>'), 'Build & ship SQL')
 })
 
-test('the scoring request carries the profile, a trimmed description and a fixed answer format', () => {
-  const body = buildScoreRequest(job({ description: 'x'.repeat(9000) }), [{ field: 'Skills', value: 'Python' }, { field: '', value: '' }])
+const PROFILE = [
+  { field: 'Looking for', value: 'Internships first' },
+  { field: 'Web skills', value: 'React, Node.js, REST APIs' },
+  { field: 'Data and tools', value: 'Python, SQL' },
+  { field: '', value: '' },
+]
+const answer = (needs, years = 0) => ({ message: { content: JSON.stringify({ needs, years }) } })
+const need = (skill, candidate_has = 'none') => ({ skill, candidate_has })
+
+test('the scoring request offers only skills from the profile, and trims the description', () => {
+  const body = buildScoreRequest(job({ description: 'x'.repeat(9000) }), PROFILE)
   assert.equal(body.model, 'qwen3:4b')
   assert.equal(body.think, false)
-  assert.match(body.messages[0].content, /Skills: Python/)
+  assert.deepEqual(
+    body.format.properties.needs.items.properties.candidate_has.enum,
+    ['React', 'Node.js', 'REST APIs', 'Python', 'SQL', 'none'],
+  )
   assert.ok(body.messages[1].content.length < 4500)
-  assert.deepEqual(body.format.required, ['tags', 'skills_match', 'reason'])
 })
 
 test('a scored job becomes a sheet row; internships, Bangalore and remote add points', () => {
-  const answer = { message: { content: '{"tags":["Python","SQL"],"skills_match":80,"reason":"Good match."}' } }
-  const row = toRow({ ...base, level: 'intern' }, answer, NOW)
-  assert.deepEqual(row, {
-    id: 'lever:meesho:1', status: 'new', fit_score: 85, title: 'Backend Intern', company: 'Meesho', location: 'Bangalore',
-    remote: 'no', level: 'intern', tags: 'Python, SQL', reason: 'Good match.', salary: '', posted: '2026-12-10',
+  const ad = { ...base, description: 'We use Python, SQL, Kafka and Rust.' }
+  const reply = answer([need('Python', 'Python'), need('SQL', 'SQL'), need('Kafka'), need('Rust')])
+  assert.deepEqual(toRow({ ...ad, level: 'intern' }, reply, PROFILE, NOW), {
+    id: 'lever:meesho:1', status: 'new', fit_score: 63, title: 'Backend Intern', company: 'Meesho', location: 'Bangalore',
+    remote: 'no', level: 'intern', tags: 'Python, SQL, Kafka, Rust', reason: 'You have Python, SQL. Missing: Kafka, Rust.', salary: '', posted: '2026-12-10',
     link: 'https://x.in/1', source: 'lever:meesho', found: '2026-12-13', last_seen: '2026-12-13',
   })
-  assert.equal(toRow({ ...base, level: 'entry', location: 'Pune' }, answer, NOW).fit_score, 60)
-  assert.equal(toRow({ ...base, level: 'intern' }, { message: { content: '{"tags":[],"skills_match":900,"reason":""}' } }, NOW).fit_score, 100)
+  assert.equal(toRow({ ...ad, level: 'entry', location: 'Pune' }, reply, PROFILE, NOW).fit_score, 38)
+})
+
+test('a score never credits a skill that is missing from the profile or from the ad', () => {
+  const score = (description, needs, years) =>
+    toRow({ ...base, location: 'Pune', level: 'entry', description }, answer(needs, years), PROFILE, NOW)
+
+  const claimed = score('AWS Lambda, Django and Zoho', [need('AWS Lambda', 'AWS Lambda'), need('Django', 'Django'), need('Zoho')])
+  assert.equal(claimed.fit_score, 0)
+  assert.equal(claimed.reason, 'Missing: AWS Lambda, Django, Zoho.')
+
+  // The model copied React from the profile; the ad never asks for it.
+  const invented = score('Java and Spring Boot', [need('React', 'React'), need('Java'), need('Spring Boot')])
+  assert.equal(invented.tags, 'Java, Spring Boot')
+  assert.equal(invented.fit_score, 0)
+
+  // The model said "none", but the profile has it under the same name.
+  const missed = score('NodeJS, REST API, SQL', [need('NodeJS'), need('REST API'), need('SQL')])
+  assert.equal(missed.fit_score, 75)
+  assert.equal(missed.reason, 'You have Node.js, REST APIs, SQL.')
+
+  // React answers for React; it does not also answer for TypeScript.
+  const doubled = score('TypeScript, React, GraphQL', [need('TypeScript', 'React'), need('React', 'React'), need('GraphQL')])
+  assert.equal(doubled.fit_score, 25)
+  assert.equal(doubled.reason, 'You have React. Missing: TypeScript, GraphQL.')
+
+  // One matching skill is thin evidence, and years of experience cap the match.
+  assert.equal(score('Python', [need('Python', 'Python')]).fit_score, 25)
+  const senior = score('Python SQL React', [need('Python'), need('SQL'), need('React')], 3)
+  assert.equal(senior.fit_score, 29)
+  assert.match(senior.reason, /Asks for 3 years of experience\.$/)
+  assert.equal(score('Join us', [need('React', 'React')]).reason, 'The ad names no clear skills.')
 })
 
 test('an unusable score gives no row, so the job is tried again next run', () => {
-  for (const answer of [undefined, {}, { error: 'timeout' }, { message: { content: 'oops' } }, { message: { content: '{"tags":[]}' } }])
-    assert.equal(toRow({ ...base, level: 'intern' }, answer, NOW), null)
+  for (const reply of [undefined, {}, { error: 'timeout' }, { message: { content: 'oops' } }, { message: { content: 'null' } }, { message: { content: '{"years":0}' } }])
+    assert.equal(toRow({ ...base, level: 'intern' }, reply, PROFILE, NOW), null)
 })

@@ -22,5 +22,5 @@ test('the trimmed code for each Code node works by itself', () => {
   assert.match(buildScoreRequest({ ...job, description: plainText('<p>SQL</p>') }, []).messages[1].content, /SQL/)
 
   const { toRow } = load('toRow')
-  assert.equal(toRow(job, { message: { content: '{"tags":[],"skills_match":80,"reason":""}' } }, now).fit_score, 75)
+  assert.equal(toRow({ ...job, description: 'SQL' }, { message: { content: '{"needs":[{"skill":"SQL","candidate_has":"none"}],"years":0}' } }, [{ field: 'Skills', value: 'SQL' }], now).fit_score, 40)
 })
