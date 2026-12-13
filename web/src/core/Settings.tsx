@@ -52,7 +52,7 @@ export function Settings() {
             <Hatch className="h-32" />
           )}
           <p className="mt-2 text-[13px] text-muted-foreground">
-            The hub checks these addresses. Change them in <code>.env</code> on the server, then restart the hub.
+            The hub checks these addresses. They are set in <code>compose.yaml</code> on the laptop.
           </p>
         </Card>
       </div>

@@ -11,7 +11,7 @@ export interface Service {
 
 function serviceUrl(key: string) {
   const url = process.env[key]
-  if (!url) throw new Error(`Missing ${key}. Copy .env.example to .env in the repo root.`)
+  if (!url) throw new Error(`Missing ${key}. In dev, copy .env.example to .env in the repo root.`)
   return url.replace(/\/+$/, '')
 }
 

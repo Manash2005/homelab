@@ -1,0 +1,27 @@
+# The hub on the laptop. Only manages the `hub` container and the `hub_data`
+# volume; open-webui and n8n are separate and are never touched from here.
+#
+# First start, and every update after a `git pull`:
+#   docker compose up -d --build
+name: hub
+
+services:
+  hub:
+    build: .
+    image: hub
+    container_name: hub
+    restart: unless-stopped
+    # Forwards Docker's stop signal, so the hub stops at once, not after 10s.
+    init: true
+    ports:
+      - "4000:4000"
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434
+      OPEN_WEBUI_URL: http://host.docker.internal:3000
+      N8N_URL: http://host.docker.internal:5678
+    volumes:
+      - hub_data:/data
+
+volumes:
+  hub_data:
+    name: hub_data

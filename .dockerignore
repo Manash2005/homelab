@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/data
+**/*.test.ts
+.git
+.claude
+.env*
+docs
