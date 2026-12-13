@@ -5,7 +5,7 @@
 A personal web hub for my home AI lab. One UI, many "apps" over time.
 
 - **Core features (built first):** service health checks, an event/log feed, and one-click navigation to my n8n workflows.
-- **App #1:** Job Scraper (job postings, AI tags, fit scores). Added later as a plug-in.
+- **App #1:** Job Scraper (job postings, AI tags, fit scores). Added later as a plug-in. See `docs/job-scraper-plan.md`.
 - **Future apps:** added as plug-ins without rewiring the shell.
 
 This is a personal, single-user tool on a private network. Keep it practical and lightweight. It runs on a 16 GB laptop that also runs Ollama, n8n and Open WebUI.
@@ -147,7 +147,9 @@ Wait for my confirmation before the next checkpoint. Don't build ahead.
 | 4 | Overview + Health & Logs pages wired to the API with polling | Pages show live status; uptime bars render; events filter works |
 | 5 | Dockerize: single `hub` container on the laptop, port 4000, volume `hub_data` | `http://homelab:4000` works from Mac and phone, on Wi-Fi and via Tailscale |
 | 6 | Automations: n8n API key in `.env`, workflows + failed executions endpoints, deep links | Each "Open in n8n" opens the right workflow |
-| 7+ | Job Scraper app: merge my existing job-scraper-server routes and SQLite data into `api/src/apps/jobs`, then UI pages | Planned separately |
+| 7 | Job Scraper: Google Sheet and n8n workflow | A manual run adds real, scored jobs to the sheet, and a second run adds no duplicates |
+| 8 | Job Scraper: Jobs app in the hub, read only | Jobs, filters and apply links work at `http://homelab:4000` on Mac and phone |
+| 9 | Job Scraper: Save, Applied and Hide from the hub, then the daily schedule | A change in the hub shows in the sheet, and the 06:00 run adds jobs by itself |
 
 ## 8. Working style
 
