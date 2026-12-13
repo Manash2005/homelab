@@ -57,18 +57,24 @@ function place(address: string) {
   const local = ['host.docker.internal', 'localhost', '127.0.0.1'].includes(url.hostname) && LOCAL[url.port]
   return {
     service: local || url.hostname,
-    target: local || PUBLIC_HOSTS.includes(url.hostname) ? url.pathname + url.search : '(address hidden)',
+    // n8n's own paths can be webhooks, and a webhook's path is its secret.
+    target: (local && local !== 'n8n') || PUBLIC_HOSTS.includes(url.hostname) ? url.pathname + url.search : '(address hidden)',
   }
 }
 
 /** Error text from other services, without addresses, keys or passwords they may repeat. */
 function errorText(value: unknown, max = 300) {
   if (typeof value !== 'string') return null
-  const safe = value
-    .replace(/https?:\/\/[^\s"'<>]+/gi, (address) => place(address).service)
+  // Cut first, so a huge text stays cheap; then drop the last word, which may be half a key.
+  const input = value.length > 4000 ? value.slice(0, 4000).replace(/\S{1,200}$/, '') : value
+  const safe = input
+    .replace(/\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s"'<>\\]+/gi, (address) => place(address).service)
     .replace(/\b(bearer|basic)\s+[^\s"',]+/gi, '$1 (hidden)')
-    .replace(/\b([\w-]*(?:key|token|secret|password))(["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1$2(hidden)')
-    .replace(/(?=[\w+/=-]*\d)(?=[\w+/=-]*[a-z])[\w+/=-]{24,}/gi, '(hidden)')
+    .replace(/[^\s:@"']+:[^\s@"']+@/g, '(hidden)@')
+    .replace(/(cookie["']?\s*:).*/gi, '$1 (hidden)')
+    // The optional backslashes cover JSON quoted inside JSON.
+    .replace(/(key|token|secret|password|passwd|pwd|signature|authorization)((?:\\*["'])?\s*[:=]\s*)(\\*"[^"]*"|\\*'[^']*'|[^\s,;]+)/gi, '$1$2(hidden)')
+    .replace(/[\w+/=-]{24,}/g, (word) => (/\d/.test(word) && /[a-z]/i.test(word) ? '(hidden)' : word))
   return text(safe, max)
 }
 
